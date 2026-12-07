@@ -74,13 +74,13 @@ The diagram is logical, not a deployment blueprint. Exact routing, throughput, p
 | Path | Purpose |
 |---|---|
 | `architecture/` | Context, component responsibilities and architecture decisions |
-| `databricks/` | PySpark transformation example and Delta Lake patterns |
+| `databricks/` | Parameterised Medallion notebooks, reusable transformations, logging and Delta Lake patterns |
 | `data-quality/` | Reusable validation rules and expectations |
 | `streaming/` | Event ingestion design and operational considerations |
 | `serving/` | Cosmos DB serving model and integration contract |
 | `governance/` | Security, access, lineage and data handling principles |
 | `sample-data/` | Synthetic retail input data |
-| `tests/` | Lightweight validation tests |
+| `resources/` and `databricks.yml` | Databricks Asset Bundle job orchestration and environment targets |\n| `tests/` | Data-contract and optional local PySpark transformation tests |
 
 ## Technology map
 
@@ -122,7 +122,7 @@ The PySpark notebook-style example is illustrative; a Spark runtime and Delta La
 - [x] Document hybrid batch/streaming architecture
 - [x] Add synthetic retail data and transformation examples
 - [x] Define quality, governance and serving patterns
-- [ ] Add deployable Azure infrastructure modules
+- [x] Add Databricks Asset Bundle orchestration with retries, timeouts and parameters\n- [x] Document monitoring, alerting and recovery procedures\n- [ ] Add deployable Azure infrastructure modules
 - [ ] Add end-to-end integration tests against an Azure test environment
 - [ ] Add benchmark results from a documented, reproducible workload
 
@@ -140,7 +140,7 @@ The repository now includes executable-style reference assets beyond the archite
 
 | Capability | Implementation |
 |---|---|
-| Databricks Medallion | [Bronze ingestion](databricks/01_bronze_ingestion.py), [Silver validation/quarantine](databricks/02_silver_validation.py), [Gold aggregation](databricks/03_gold_sales_aggregation.py) |
+| Databricks Medallion | [Bronze ingestion](databricks/01_bronze_ingestion.py), [Silver validation/quarantine](databricks/02_silver_validation.py), [Gold aggregation](databricks/03_gold_sales_aggregation.py) |\n| Databricks orchestration | [Asset Bundle](databricks.yml), [Job definition](resources/retail_job.yml), [Monitoring and recovery runbook](docs/monitoring-and-recovery.md) |
 | ADF batch ingestion | [Pipeline template](adf/pipelines/pl_retail_batch_ingestion.json), parameterised source and sink datasets |
 | Real-time ingestion | [Event Hubs Kafka-compatible Structured Streaming consumer](streaming/event_hubs_to_delta.py) |
 | Operational serving | [Azure Functions + Cosmos DB upsert](function-app/function_app.py) |
@@ -159,3 +159,4 @@ python -m compileall -q databricks function-app
 The CI pipeline validates Python syntax, unit tests and ADF/Functions JSON files. It does not provision or deploy Azure resources.
 
 For workspace and service setup, see the module READMEs and the [deployment guide](docs/deployment-guide.md). Review [production readiness limitations](docs/production-readiness.md) before adapting these examples to a real environment.
+\n## Databricks operations\n\nThe Databricks Asset Bundle defines a sequential Bronze → Silver → Gold job with configurable parameters, task retries, timeouts, a Silver quality threshold and single-run concurrency control. Each notebook emits structured JSON events to driver logs. See the [deployment guide](docs/deployment-guide.md) and [monitoring/recovery runbook](docs/monitoring-and-recovery.md). The bundle is a reference configuration and still requires validation, identity setup, notification configuration and deployment in a real Databricks workspace.\n
