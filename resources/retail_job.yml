@@ -1,0 +1,68 @@
+resources:
+  jobs:
+    retail_orders_pipeline:
+      name: retail-orders-${bundle.target}
+      description: "Reference Medallion workflow: Bronze ingestion, Silver quality/MERGE, Gold aggregation."
+      max_concurrent_runs: 1
+      timeout_seconds: 7200
+      job_clusters:
+        - job_cluster_key: retail_shared_cluster
+          new_cluster:
+            spark_version: ${var.spark_version}
+            node_type_id: ${var.node_type_id}
+            num_workers: 2
+            data_security_mode: SINGLE_USER
+            autotermination_minutes: 20
+            spark_conf:
+              spark.databricks.delta.schema.autoMerge.enabled: "false"
+      tasks:
+        - task_key: bronze_ingestion
+          job_cluster_key: retail_shared_cluster
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ${workspace.file_path}/databricks/01_bronze_ingestion.py
+            source: WORKSPACE
+            base_parameters:
+              source_path: ${var.source_path}
+              bronze_table: ${var.catalog}.bronze.orders_raw
+              pipeline_run_id: "{{job.run_id}}"
+              environment: ${var.environment}
+        - task_key: silver_validation
+          depends_on:
+            - task_key: bronze_ingestion
+          job_cluster_key: retail_shared_cluster
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ${workspace.file_path}/databricks/02_silver_validation.py
+            source: WORKSPACE
+            base_parameters:
+              bronze_table: ${var.catalog}.bronze.orders_raw
+              silver_table: ${var.catalog}.silver.orders
+              quarantine_table: ${var.catalog}.silver.orders_quarantine
+              pipeline_run_id: "{{job.run_id}}"
+              max_reject_ratio: "0.10"
+        - task_key: gold_aggregation
+          depends_on:
+            - task_key: silver_validation
+          job_cluster_key: retail_shared_cluster
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ${workspace.file_path}/databricks/03_gold_sales_aggregation.py
+            source: WORKSPACE
+            base_parameters:
+              silver_table: ${var.catalog}.silver.orders
+              gold_table: ${var.catalog}.gold.daily_store_sku_sales
+              pipeline_run_id: "{{job.run_id}}"
+      tags:
+        project: azure-retail-data-platform
+        environment: ${var.environment}
+        owner: data-platform
