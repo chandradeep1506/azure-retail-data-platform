@@ -29,5 +29,9 @@ targets:
       root_path: ~/.bundle/${bundle.name}/${bundle.target}
   prod:
     mode: production
+    variables:
+      catalog: retail_prod
+      source_path: /Volumes/retail_prod/landing/orders/
+      environment: prod
     workspace:
       root_path: /Shared/.bundle/${bundle.name}/${bundle.target}
