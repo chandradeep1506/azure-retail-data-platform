@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant P as Retail Producer
+  participant E as Azure Event Hubs
+  participant C as Databricks Streaming Consumer
+  participant D as ADLS Gen2 Delta Bronze
+  participant S as Silver Quality Pipeline
+  participant F as Azure Function
+  participant DB as Cosmos DB
+
+  P->>E: Publish versioned event (event_id)
+  E-->>C: Deliver event batch
+  C->>D: Persist raw event + broker metadata
+  C->>C: Checkpoint offsets
+  D->>S: Trigger downstream validation
+  S->>S: Validate schema, deduplicate, quarantine
+  S->>F: Publish approved operational change
+  F->>DB: Idempotent upsert by deterministic ID
+  DB-->>F: Acknowledge write
