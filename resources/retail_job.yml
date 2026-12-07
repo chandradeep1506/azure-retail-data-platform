@@ -14,7 +14,7 @@ resources:
             data_security_mode: SINGLE_USER
             autotermination_minutes: 20
             spark_conf:
-              spark.databricks.delta.schema.autoMerge.enabled: "false"
+              spark.databricks.delta.schema.autoMerge.enabled: "true"
       tasks:
         - task_key: bronze_ingestion
           job_cluster_key: retail_shared_cluster
