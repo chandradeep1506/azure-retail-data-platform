@@ -1,0 +1,40 @@
+{
+  "name": "pl_retail_batch_ingestion",
+  "properties": {
+    "description": "Reference ADF pipeline: copy a source extract to ADLS Gen2 Bronze landing.",
+    "parameters": {
+      "sourceContainer": { "type": "String", "defaultValue": "landing" },
+      "sourceFolder": { "type": "String", "defaultValue": "retail/orders" },
+      "fileName": { "type": "String", "defaultValue": "retail_orders.csv" },
+      "targetContainer": { "type": "String", "defaultValue": "bronze" },
+      "targetFolder": { "type": "String", "defaultValue": "retail/orders" },
+      "runDate": { "type": "String", "defaultValue": "2026-11-01" }
+    },
+    "activities": [
+      {
+        "name": "Copy_orders_to_bronze",
+        "type": "Copy",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": { "type": "DelimitedTextSource", "storeSettings": { "type": "AzureBlobFSReadSettings", "recursive": false, "enablePartitionDiscovery": false }, "formatSettings": { "type": "DelimitedTextReadSettings" } },
+          "sink": { "type": "DelimitedTextSink", "storeSettings": { "type": "AzureBlobFSWriteSettings", "copyBehavior": "PreserveHierarchy" }, "formatSettings": { "type": "DelimitedTextWriteSettings", "quoteAllText": true, "fileExtension": ".csv" } },
+          "enableStaging": false
+        },
+        "inputs": [
+          { "referenceName": "ds_retail_source_csv", "type": "DatasetReference", "parameters": { "container": { "value": "@pipeline().parameters.sourceContainer", "type": "Expression" }, "folder": { "value": "@pipeline().parameters.sourceFolder", "type": "Expression" }, "fileName": { "value": "@pipeline().parameters.fileName", "type": "Expression" } } }
+        ],
+        "outputs": [
+          { "referenceName": "ds_adls_bronze_csv", "type": "DatasetReference", "parameters": { "container": { "value": "@pipeline().parameters.targetContainer", "type": "Expression" }, "folder": { "value": "@concat(pipeline().parameters.targetFolder,'/ingestion_date=',pipeline().parameters.runDate)", "type": "Expression" }, "fileName": { "value": "@pipeline().parameters.fileName", "type": "Expression" } } }
+        ]
+      }
+    ],
+    "annotations": ["portfolio-reference"]
+  }
+}
