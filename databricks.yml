@@ -1,0 +1,33 @@
+bundle:
+  name: azure-retail-data-platform
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog used by the retail pipeline
+    default: retail_dev
+  source_path:
+    description: Governed landing Volume path containing synthetic retail CSV files
+    default: /Volumes/retail_dev/landing/orders/
+  spark_version:
+    description: Databricks Runtime version available in the target workspace
+    default: 15.4.x-scala2.12
+  node_type_id:
+    description: Worker node type available in the target workspace and region
+    default: Standard_D4ds_v5
+  environment:
+    description: Deployment environment tag
+    default: dev
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: ~/.bundle/${bundle.name}/${bundle.target}
+  prod:
+    mode: production
+    workspace:
+      root_path: /Shared/.bundle/${bundle.name}/${bundle.target}
