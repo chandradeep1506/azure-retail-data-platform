@@ -133,3 +133,29 @@ This repository is part of a Data Architect / Lead Data Engineer portfolio, high
 **Focus:** Azure Data Architecture · Databricks · PySpark · Enterprise Data Engineering
 
 If you find this reference useful, feel free to open an issue with a question or improvement suggestion.
+
+## Implementation modules
+
+The repository now includes executable-style reference assets beyond the architecture overview:
+
+| Capability | Implementation |
+|---|---|
+| Databricks Medallion | [Bronze ingestion](databricks/01_bronze_ingestion.py), [Silver validation/quarantine](databricks/02_silver_validation.py), [Gold aggregation](databricks/03_gold_sales_aggregation.py) |
+| ADF batch ingestion | [Pipeline template](adf/pipelines/pl_retail_batch_ingestion.json), parameterised source and sink datasets |
+| Real-time ingestion | [Event Hubs Kafka-compatible Structured Streaming consumer](streaming/event_hubs_to_delta.py) |
+| Operational serving | [Azure Functions + Cosmos DB upsert](function-app/function_app.py) |
+| CI/CD | [Azure DevOps validation pipeline](azure-pipelines.yml) |
+| Architecture diagrams | [End-to-end platform](architecture/diagrams/end-to-end-platform.mmd), [streaming sequence](architecture/diagrams/streaming-sequence.mmd) |
+| Deployment | [Deployment guide](docs/deployment-guide.md) |
+
+## Quick validation
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m compileall -q databricks function-app
+```
+
+The CI pipeline validates Python syntax, unit tests and ADF/Functions JSON files. It does not provision or deploy Azure resources.
+
+For workspace and service setup, see the module READMEs and the [deployment guide](docs/deployment-guide.md). Review [production readiness limitations](docs/production-readiness.md) before adapting these examples to a real environment.
