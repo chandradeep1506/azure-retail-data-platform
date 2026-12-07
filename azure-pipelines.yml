@@ -1,0 +1,39 @@
+trigger:
+  branches:
+    include:
+      - main
+      - feature/*
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  pythonVersion: '3.11'
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: $(pythonVersion)
+    displayName: 'Use Python $(pythonVersion)'
+
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+    displayName: 'Install repository test dependencies'
+
+  - script: |
+      python -m compileall -q databricks function-app
+      python -m pytest -q
+    displayName: 'Compile Python and run tests'
+
+  - script: |
+      python -m json.tool adf/pipelines/pl_retail_batch_ingestion.json > /dev/null
+      python -m json.tool adf/datasets/ds_retail_source_csv.json > /dev/null
+      python -m json.tool adf/datasets/ds_adls_bronze_csv.json > /dev/null
+      python -m json.tool function-app/host.json > /dev/null
+    displayName: 'Validate JSON templates'
