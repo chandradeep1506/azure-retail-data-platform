@@ -1,0 +1,47 @@
+flowchart TB
+  subgraph Sources["Retail source systems"]
+    POS["POS / store systems"]
+    WEB["E-commerce and mobile"]
+    ERP["ERP / product / supplier"]
+  end
+
+  subgraph Ingestion["Ingestion and orchestration"]
+    ADF["Azure Data Factory<br/>scheduled batch"]
+    EH["Azure Event Hubs<br/>event ingress"]
+  end
+
+  subgraph Lakehouse["ADLS Gen2 + Databricks lakehouse"]
+    BR["Bronze<br/>immutable source-aligned data"]
+    SI["Silver<br/>validated and deduplicated"]
+    GO["Gold<br/>business data products"]
+    UC["Unity Catalog<br/>permissions / lineage"]
+  end
+
+  subgraph Serving["Operational integration"]
+    FUNC["Azure Functions"]
+    COS["Azure Cosmos DB"]
+    APIM["API Management"]
+  end
+
+  subgraph Consumers["Consumers"]
+    FAB["Microsoft Fabric / Power BI"]
+    OPS["Retail applications"]
+  end
+
+  POS --> ADF
+  WEB --> ADF
+  ERP --> ADF
+  POS --> EH
+  WEB --> EH
+  ADF --> BR
+  EH --> BR
+  BR --> SI --> GO
+  UC -. governance .- BR
+  UC -. governance .- SI
+  UC -. governance .- GO
+  GO --> FAB
+  EH --> FUNC
+  GO --> FUNC
+  FUNC --> COS
+  APIM --> FUNC
+  COS --> OPS
